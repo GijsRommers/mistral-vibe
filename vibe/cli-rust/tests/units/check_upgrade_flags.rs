@@ -2,7 +2,8 @@
 
 use std::ffi::OsString;
 
-use vibe_rs::cli::rewrite_update_argv;
+use clap::Parser;
+use vibe_rs::cli::{rewrite_update_argv, Cli};
 
 fn argv(args: &[&str]) -> Vec<OsString> {
     // The rewrite sees the same vector clap's parse_from does: program first.
@@ -26,6 +27,17 @@ fn a_leading_bare_update_is_the_check_upgrade_command() {
     assert_rewrite(
         &["update", "--workdir", "."],
         &["--check-upgrade", "--workdir", "."],
+    );
+}
+
+#[test]
+fn no_interact_requires_an_explicit_update_check() {
+    let parse = |args: &[&str]| Cli::try_parse_from(rewrite_update_argv(argv(args)));
+    assert!(parse(&["update", "--no-interact"]).unwrap().no_interact);
+    assert!(!parse(&["update"]).unwrap().no_interact);
+    assert_eq!(
+        parse(&["--no-interact"]).unwrap_err().kind(),
+        clap::error::ErrorKind::MissingRequiredArgument
     );
 }
 

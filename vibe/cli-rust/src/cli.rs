@@ -30,7 +30,7 @@ pub enum OutputFormat {
 /// Each option `overrides_with` itself, so a repeated flag keeps its last
 /// value instead of failing the parse; the `mcp` subcommands stay strict.
 #[derive(Parser, Debug)]
-#[command(name = "vibe", bin_name = "vibe", version = env!("CARGO_PKG_VERSION"), disable_version_flag = true, about = "Run the Mistral Vibe interactive CLI", after_help = "Commands:\n  update         Check for a Vibe update now (same as --check-upgrade).")]
+#[command(name = "vibe", bin_name = "vibe", version = env!("CARGO_PKG_VERSION"), disable_version_flag = true, about = "Run the Mistral Vibe interactive CLI", after_help = "Commands:\n  update [--no-interact]  Check for a Vibe update now (same as --check-upgrade).")]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<CliCommand>,
@@ -196,6 +196,10 @@ pub struct Cli {
     /// Check for a Vibe update now, prompt to install it, and exit.
     #[arg(long = "check-upgrade", action = ArgAction::SetTrue, overrides_with = "check_upgrade")]
     pub check_upgrade: bool,
+
+    /// Install an available update without prompting (requires update or --check-upgrade).
+    #[arg(long = "no-interact", requires = "check_upgrade", action = ArgAction::SetTrue, overrides_with = "no_interact")]
+    pub no_interact: bool,
 }
 
 /// A leading bare `update` is the `--check-upgrade`

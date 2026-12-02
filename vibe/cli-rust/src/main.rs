@@ -158,7 +158,7 @@ async fn run(
     // The forced check runs after the workdir switch and
     // before anything interactive (and without the pre-ready Sentry init).
     if cli.check_upgrade {
-        return Ok(update_flow::run_check_upgrade().await);
+        return Ok(update_flow::run_check_upgrade(cli.no_interact).await);
     }
 
     // Piped stdin is read once, before choosing interactive vs headless, so

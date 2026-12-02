@@ -6,10 +6,8 @@ use crate::update_notifier;
 use crate::update_prompt;
 use crate::utils;
 
-/// Forced PyPI check, then the outcome line or the update dialog in
-/// `CheckUpgrade` mode. The theme comes from the cached startup config, this
-/// client's only source before the app-server is up.
-pub async fn run_check_upgrade() -> std::process::ExitCode {
+/// Force an update check, then prompt or run the upgrade directly.
+pub async fn run_check_upgrade(no_interact: bool) -> std::process::ExitCode {
     use update_notifier::cache::FileSystemUpdateCacheRepository;
     use update_notifier::gateway::{UpdateCheckGateway, UpdateGateway};
     use update_notifier::update::get_update_if_available;
@@ -96,13 +94,16 @@ pub async fn run_check_upgrade() -> std::process::ExitCode {
         );
         return std::process::ExitCode::SUCCESS;
     }
-    crate::terminal::require_interactive_terminal();
     let state = UpdatePromptState::new(
         current,
         &availability.latest_version,
         UpdatePromptMode::CheckUpgrade,
         gateway.source(),
     );
+    if no_interact {
+        return update_prompt::run_unattended_update(&state).await;
+    }
+    crate::terminal::require_interactive_terminal();
     match update_prompt::show_update_prompt(&state, false).await {
         Some(code) => std::process::ExitCode::from(u8::try_from(code).unwrap_or(1)),
         None => std::process::ExitCode::SUCCESS,

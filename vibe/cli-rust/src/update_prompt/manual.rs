@@ -34,8 +34,7 @@ pub fn manual_update_lines(state: &UpdatePromptState) -> [String; 2] {
     ]
 }
 
-/// Print the instructions and exit: nothing ran, the user upgrades from a shell.
-pub fn print_manual_update(state: &UpdatePromptState) -> Option<i32> {
+/// Print the instructions for upgrading from a shell.
+pub(super) fn print_manual_update(state: &UpdatePromptState) {
     println!("{}", manual_update_lines(state).join("\n"));
-    Some(0)
 }

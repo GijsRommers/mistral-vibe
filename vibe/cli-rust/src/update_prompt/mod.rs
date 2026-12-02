@@ -155,6 +155,39 @@ pub async fn show_update_prompt(
     dismiss_on_continue: bool,
 ) -> Option<i32> {
     let result = ask_update_prompt(state).await;
+    report_result(state, result, dismiss_on_continue)
+}
+
+/// Run the confirmed upgrade without taking over the terminal.
+pub(crate) async fn run_unattended_update(state: &UpdatePromptState) -> std::process::ExitCode {
+    if state.manual_update {
+        manual::print_manual_update(state);
+        return std::process::ExitCode::FAILURE;
+    }
+    let (_terminate, terminated) = tokio::sync::watch::channel(false);
+    let result = upgrade_result(update::do_update(&terminated).await, state.source);
+    match report_result(state, result, false) {
+        Some(0) => std::process::ExitCode::SUCCESS,
+        _ => std::process::ExitCode::FAILURE,
+    }
+}
+
+fn upgrade_result(
+    outcomes: Vec<update::UpdateCommandOutcome>,
+    source: UpdateSource,
+) -> UpdatePromptResult {
+    if update::any_command_upgraded(&outcomes, source) {
+        UpdatePromptResult::Updated(outcomes)
+    } else {
+        UpdatePromptResult::UpdateFailed(outcomes)
+    }
+}
+
+fn report_result(
+    state: &UpdatePromptState,
+    result: UpdatePromptResult,
+    dismiss_on_continue: bool,
+) -> Option<i32> {
     match result {
         UpdatePromptResult::Continue => {
             if dismiss_on_continue {
@@ -166,7 +199,10 @@ pub async fn show_update_prompt(
             None
         }
         UpdatePromptResult::Quit => Some(0),
-        UpdatePromptResult::ManualUpdate => manual::print_manual_update(state),
+        UpdatePromptResult::ManualUpdate => {
+            manual::print_manual_update(state);
+            Some(0)
+        }
         UpdatePromptResult::Updated(outcomes) => {
             // The manager's own answer can differ from the advertised latest
             // (a lagging brew formula, a re-resolved uv constraint); its
@@ -328,11 +364,7 @@ async fn run_update(
                 // no-op continues into the TUI, and a reader still in its
                 // poll loop could read and swallow that first key.
                 let _ = (&mut quit_keys).await;
-                return if update::any_command_upgraded(&outcomes, state.source) {
-                    UpdatePromptResult::Updated(outcomes)
-                } else {
-                    UpdatePromptResult::UpdateFailed(outcomes)
-                }
+                return upgrade_result(outcomes, state.source);
             }
             _ = &mut quit_keys => {
                 // The reader answered or died; either way the run must be

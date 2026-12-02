@@ -95,6 +95,7 @@ mod tmux_mouse;
 mod tmux_mouse_hint;
 mod tts_trust;
 mod update_cache;
+mod update_no_interact;
 mod update_pypi_gateway;
 mod update_use_case;
 mod update_uv_oracle_fallback;

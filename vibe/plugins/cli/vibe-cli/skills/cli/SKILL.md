@@ -92,7 +92,7 @@ Other keys in the main view:
 
 ### Update
 
-Vibe never updates silently. With `enable_update_checks = true` (default), it
+Vibe prompts before updating by default. With `enable_update_checks = true` (default), it
 checks for a newer `mistral-vibe` daily and prompts on the next launch when
 one exists. uv tool installs ask `uv tool list --outdated`, so uv settings such
 as `exclude-newer` apply; other installs, and uv older than 0.10.10, poll PyPI. Accepting runs
@@ -104,7 +104,10 @@ session instead, since a running Vibe locks its own files. With
 `--system-certs`, unless `UV_SYSTEM_CERTS` or `UV_NATIVE_TLS` is already set;
 the install script defaults to it. Disable via `enable_update_checks
 = false`. Run `vibe update` (equivalent to `vibe --check-upgrade`) to check
-immediately, prompt to install a newer version if one exists, and exit. Initial
+immediately, prompt to install a newer version if one exists, and exit. Add
+`--no-interact` to either form to install an available update without a prompt
+or a terminal. On Windows this flag prints manual upgrade instructions and exits
+with status 1 when an update is available. Initial
 install: `uv tool install --python 3.14 mistral-vibe` (`--python 3.14` keeps uv off
 Python versions the dependencies ship no wheels for yet, such as 3.15).
 
@@ -210,6 +213,7 @@ vibe --resume [SESSION_ID]          # Resume a specific session
 vibe -v / --version                 # Show version
 vibe --setup                        # Run onboarding/setup
 vibe update / vibe --check-upgrade  # Check for a Vibe update now, prompt to install it, and exit
+vibe update --no-interact           # Check for and install an available update without prompting
 vibe --max-turns N                  # Max assistant turns (programmatic mode)
 vibe --max-price DOLLARS            # Max cumulative run cost, root + subagents; models priced 0 are free (programmatic mode)
 vibe --max-tokens N                 # Max cumulative run tokens, root + subagents (programmatic mode)
